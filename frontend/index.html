@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmogShield AI — Your Personal Clean-Air Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Sticky Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M8.5 13.5C9.5 11.5 11.5 10.5 15.5 9.5C14.5 13.5 12.5 15.5 9.5 15.5C9 15.5 8.5 15.3 8.5 13.5Z" fill="currentColor"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">SmogShield AI</div>
+            <div class="brand-sub">Don't just check the air. Learn how to live smarter in it.</div>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="city-selector-group">
+            <label for="citySelect" class="sr-only">Select City</label>
+            <select id="citySelect" class="input-select">
+              <option value="Bhopal" selected>Bhopal, MP</option>
+              <option value="Delhi">Delhi, NCT</option>
+              <option value="Lucknow">Lucknow, UP</option>
+              <option value="Patna">Patna, Bihar</option>
+              <option value="Kanpur">Kanpur, UP</option>
+              <option value="Jaipur">Jaipur, RJ</option>
+              <option value="Chandigarh">Chandigarh</option>
+              <option value="Kolkata">Kolkata, WB</option>
+              <option value="Mumbai">Mumbai, MH</option>
+              <option value="Bengaluru">Bengaluru, KA</option>
+            </select>
+            <div class="custom-city-wrap">
+              <input id="customCityInput" type="text" placeholder="Search any city..." aria-label="Search custom city" />
+              <button id="customCityBtn" class="btn btn-ghost btn-sm" type="button">Go</button>
+            </div>
+          </div>
+
+          <div class="status-pills">
+            <span id="runtimeModeBadge" class="pill pill-neutral" title="Active execution mode">Connecting...</span>
+            <button id="openSettingsBtn" class="btn btn-outline btn-sm" type="button">
+              <span>⚙ GenAI Keys</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Navigation Tabs -->
+      <nav class="nav-tabs" aria-label="Primary Modules">
+        <button class="nav-tab active" data-tab="overview">
+          <span class="tab-dot"></span> Smart AQI &amp; Forecast
+        </button>
+        <button class="nav-tab" data-tab="assistant">
+          <span class="tab-dot"></span> GenAI Clean-Air Studio
+        </button>
+        <button class="nav-tab" data-tab="indoor">
+          <span class="tab-dot"></span> Indoor Air Optimizer
+        </button>
+        <button class="nav-tab" data-tab="sustainability">
+          <span class="tab-dot"></span> Sustainable Impact
+        </button>
+        <button class="nav-tab" data-tab="community">
+          <span class="tab-dot"></span> Community Action Map
+        </button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== TAB 1: SMART AQI OVERVIEW ==================== -->
+      <section id="tab-overview" class="tab-panel active">
+        <!-- Provenance & Uncertainty Banner -->
+        <div id="provenanceBanner" class="provenance-bar">
+          <div class="provenance-left">
+            <span id="provenanceTag" class="badge badge-info">Checking source...</span>
+            <span id="provenanceText" class="provenance-copy">Retrieving atmospheric telemetry and CPCB NAQI calculations...</span>
+          </div>
+          <span id="updatedTimestamp" class="mono-muted"></span>
+        </div>
+
+        <div class="grid-overview-hero">
+          <!-- Hero AQI Gauge Card -->
+          <article class="card hero-aqi-card" id="heroAqiCard">
+            <div class="card-header-row">
+              <div>
+                <span class="eyebrow">Real-Time Local Air Quality</span>
+                <h1 id="overviewCityHeading" class="city-heading">Bhopal, Madhya Pradesh</h1>
+              </div>
+              <span id="aqiCategoryBadge" class="aqi-badge aqi-poor">Poor</span>
+            </div>
+
+            <div class="aqi-gauge-layout">
+              <div class="gauge-ring-wrap">
+                <svg class="aqi-ring" viewBox="0 0 160 160">
+                  <circle class="ring-track" cx="80" cy="80" r="66" />
+                  <circle id="aqiRingProgress" class="ring-progress" cx="80" cy="80" r="66" />
+                </svg>
+                <div class="gauge-center">
+                  <div id="aqiValueDisplay" class="aqi-number">--</div>
+                  <div class="aqi-unit">CPCB NAQI</div>
+                </div>
+              </div>
+
+              <div class="aqi-meta-stack">
+                <div class="meta-stat">
+                  <span class="meta-label">Dominant Pollutant</span>
+                  <span id="dominantPollutantDisplay" class="meta-value mono">--</span>
+                </div>
+                <div class="meta-stat">
+                  <span class="meta-label">Best Window to Ventilate</span>
+                  <span id="bestWindowDisplay" class="meta-value highlight-teal">--</span>
+                </div>
+                <div class="meta-stat">
+                  <span class="meta-label">Weather &amp; Inversion Risk</span>
+                  <span id="weatherSummaryDisplay" class="meta-value">--</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pollutant-grid" id="pollutantGrid">
+              <!-- Populated dynamically -->
+            </div>
+          </article>
+
+          <!-- Immediate Precautions & Outdoor Guidance Card -->
+          <article class="card guidance-card">
+            <div class="card-header-row">
+              <div>
+                <span class="eyebrow">WHO &amp; CPCB Grounded Advice</span>
+                <h2>Actionable Health &amp; Outdoor Guidance</h2>
+              </div>
+              <button class="btn btn-primary btn-sm" id="jumpToStudioBtn" type="button">Personalize My Plan →</button>
+            </div>
+
+            <div class="guidance-block">
+              <h3>Health Precautions</h3>
+              <ul id="healthPrecautionsList" class="clean-list"></ul>
+            </div>
+
+            <div class="guidance-block">
+              <h3>Outdoor Activity Recommendations</h3>
+              <ul id="outdoorGuidanceList" class="clean-list"></ul>
+            </div>
+
+            <div class="weather-chips" id="weatherChips">
+              <!-- Populated dynamically -->
+            </div>
+          </article>
+        </div>
+
+        <!-- 24h Forecast Chart -->
+        <article class="card chart-card">
+          <div class="card-header-row">
+            <div>
+              <span class="eyebrow">Diurnal Smog Pattern</span>
+              <h2>24-Hour AQI Forecast &amp; Safer Ventilation Windows</h2>
+            </div>
+            <div class="legend-inline">
+              <span class="legend-item"><i class="swatch swatch-line"></i> Forecast AQI</span>
+              <span class="legend-item"><i class="swatch swatch-safe"></i> Safer Window (≤150)</span>
+            </div>
+          </div>
+          <div class="chart-container-lg">
+            <canvas id="aqiForecastChart"></canvas>
+          </div>
+        </article>
+
+        <!-- Why SmogShield AI vs Normal AQI App -->
+        <article class="card innovation-card">
+          <div class="card-header-row">
+            <div>
+              <span class="eyebrow">Unique Innovation</span>
+              <h2>Why SmogShield AI vs. Normal AQI Apps</h2>
+            </div>
+          </div>
+          <div class="innovation-grid">
+            <div class="innovation-item">
+              <span class="inn-old">Normal AQI App: Displays raw numbers</span>
+              <span class="inn-new">SmogShield AI: Explains what to do today &amp; why</span>
+            </div>
+            <div class="innovation-item">
+              <span class="inn-old">Normal AQI App: Generic health alerts</span>
+              <span class="inn-new">SmogShield AI: Personalized by commute, age &amp; ₹ budget</span>
+            </div>
+            <div class="innovation-item">
+              <span class="inn-old">Normal AQI App: Individual awareness only</span>
+              <span class="inn-new">SmogShield AI: Tracks CO₂e avoided + community hotspots</span>
+            </div>
+            <div class="innovation-item">
+              <span class="inn-old">Normal AQI App: Unverified AI guesses</span>
+              <span class="inn-new">SmogShield AI: RAG-grounded in WHO, CPCB &amp; EPA guidance</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== TAB 2: GENAI PERSONALIZATION STUDIO ==================== -->
+      <section id="tab-assistant" class="tab-panel">
+        <div class="studio-layout">
+          <!-- Left Configuration Panel -->
+          <aside class="card studio-form-card">
+            <span class="eyebrow">GenAI + RAG Personalization Engine</span>
+            <h2>Build Your Clean-Air Plan</h2>
+            <p class="muted-copy">Select a quick scenario or tailor your household profile for grounded, budget-aware advice.</p>
+
+            <div class="preset-chips">
+              <button type="button" class="preset-chip active" data-preset="bhopal_student">🎓 Bhopal College Student (Bike)</button>
+              <button type="button" class="preset-chip" data-preset="delhi_family">👨‍👩‍👧‍👦 Delhi Family (Kids &amp; Seniors)</button>
+              <button type="button" class="preset-chip" data-preset="lucknow_asthma">🫁 Lucknow Sensitive Commuter</button>
+            </div>
+
+            <form id="personalizeForm" class="stacked-form">
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="profAgeGroup">Age / Vulnerability</label>
+                  <select id="profAgeGroup" class="input-select">
+                    <option value="college_student" selected>College Student</option>
+                    <option value="adult">Working Adult</option>
+                    <option value="child">Family with Children</option>
+                    <option value="senior">Senior Citizen</option>
+                    <option value="respiratory_sensitive">Asthma / Respiratory Sensitive</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="profCommute">Primary Commute</label>
+                  <select id="profCommute" class="input-select">
+                    <option value="motorbike" selected>Motorbike / Scooter</option>
+                    <option value="car_solo">Solo Car</option>
+                    <option value="carpool">Carpool</option>
+                    <option value="public_transit">Public Bus / Metro</option>
+                    <option value="walk_cycle">Walk / Cycle</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="profDistance">Daily Travel (km)</label>
+                  <input id="profDistance" type="number" min="0" max="150" value="14" class="input-text" />
+                </div>
+                <div class="field">
+                  <label for="profBudget">Household Budget</label>
+                  <select id="profBudget" class="input-select">
+                    <option value="zero" selected>₹0 (Limited / Free)</option>
+                    <option value="low_2k_5k">₹2,000 – ₹5,000</option>
+                    <option value="standard_5k_plus">₹5,000 – ₹15,000+</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="profQuery">Ask SmogShield AI in Natural Language</label>
+                <textarea id="profQuery" rows="4" class="input-textarea">I'm a college student living in Bhopal. I travel by bike every day and have a limited budget. How can I reduce my exposure to winter smog?</textarea>
+              </div>
+
+              <button id="generatePlanBtn" type="submit" class="btn btn-primary btn-full">
+                ✨ Generate Personalized Clean-Air Plan
+              </button>
+            </form>
+          </aside>
+
+          <!-- Right Structured Output Panel -->
+          <div class="studio-results">
+            <article class="card plan-header-card">
+              <div class="card-header-row">
+                <div>
+                  <span id="planModeBadge" class="badge badge-teal">RAG Grounded Engine</span>
+                  <h2 id="planHeadline">Your Personalized Clean-Air Plan</h2>
+                </div>
+                <button id="copyPlanBtn" type="button" class="btn btn-outline btn-sm">Copy Summary</button>
+              </div>
+              <p id="planUncertaintyNote" class="uncertainty-callout"></p>
+            </article>
+
+            <!-- 4-Quadrant Daily Routine -->
+            <div class="plan-quadrants">
+              <article class="card quadrant-card">
+                <h3>🌅 Morning Routine</h3>
+                <ul id="morningPlanList" class="clean-list"></ul>
+              </article>
+              <article class="card quadrant-card">
+                <h3>🛵 Travel &amp; Commute</h3>
+                <ul id="travelPlanList" class="clean-list"></ul>
+              </article>
+              <article class="card quadrant-card">
+                <h3>🏠 Home &amp; Indoor</h3>
+                <ul id="homePlanList" class="clean-list"></ul>
+              </article>
+              <article class="card quadrant-card">
+                <h3>🌱 Sustainability Actions</h3>
+                <ul id="sustainabilityPlanList" class="clean-list"></ul>
+              </article>
+            </div>
+
+            <!-- Traditional Habit vs SmogShield AI Alternative Table -->
+            <article class="card">
+              <span class="eyebrow">Personalized Daily Routine Generator</span>
+              <h3>Traditional Habit vs. SmogShield AI Alternative</h3>
+              <div class="table-scroll">
+                <table class="comparison-table">
+                  <thead>
+                    <tr>
+                      <th>Traditional Habit</th>
+                      <th>SmogShield AI Alternative</th>
+                      <th>Why It Matters (AI Reasoning)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="habitTableBody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <!-- Impact & Exposure Distinction + RAG Citations -->
+            <div class="grid-2-equal">
+              <article class="card impact-distinction-card">
+                <span class="eyebrow">Verified Impact Accounting</span>
+                <h3>Your Impact: Exposure vs. Emissions</h3>
+                <div class="kpi-strip">
+                  <div class="kpi-box">
+                    <span class="kpi-num" id="planCo2Saved">--</span>
+                    <span class="kpi-lbl">Est. Monthly CO₂e Avoided</span>
+                  </div>
+                  <div class="kpi-box">
+                    <span class="kpi-num" id="planFuelSaved">--</span>
+                    <span class="kpi-lbl">Est. Fuel Savings / Month</span>
+                  </div>
+                </div>
+                <p id="planExposureDistinction" class="callout-info"></p>
+                <p id="planAssumptions" class="muted-small"></p>
+              </article>
+
+              <article class="card rag-citations-card">
+                <span class="eyebrow">Retrieval-Augmented Generation (RAG)</span>
+                <h3>Verified Health &amp; Policy Sources Used</h3>
+                <div id="ragCitationsList" class="citations-stack"></div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: INDOOR AIR QUALITY OPTIMIZER ==================== -->
+      <section id="tab-indoor" class="tab-panel">
+        <div class="studio-layout">
+          <aside class="card studio-form-card">
+            <span class="eyebrow">Budget-Aware Home Protection</span>
+            <h2>Indoor Air Optimizer</h2>
+            <p class="muted-copy">Configure your room size, budget, and indoor pollution sources to get a prioritized action plan.</p>
+
+            <form id="indoorForm" class="stacked-form">
+              <div class="field">
+                <label>Select Filtration Budget</label>
+                <div class="segmented-control" id="indoorBudgetGroup">
+                  <button type="button" class="seg-btn active" data-budget="zero">₹0 Free</button>
+                  <button type="button" class="seg-btn" data-budget="low_2k_5k">₹2k–₹5k</button>
+                  <button type="button" class="seg-btn" data-budget="standard_5k_plus">₹5k+ HEPA</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="roomSizeSlider">Bedroom / Living Area Size: <strong id="roomSizeLabel">180 sq ft</strong></label>
+                <input id="roomSizeSlider" type="range" min="80" max="600" step="20" value="180" />
+              </div>
+
+              <div class="field">
+                <label for="cookingFuelSelect">Primary Cooking Fuel</label>
+                <select id="cookingFuelSelect" class="input-select">
+                  <option value="lpg_png" selected>LPG / Piped Natural Gas</option>
+                  <option value="induction">Electric / Induction</option>
+                  <option value="biomass_solid">Wood / Coal / Biomass</option>
+                </select>
+              </div>
+
+              <div class="toggle-list">
+                <label class="checkbox-row">
+                  <input id="chkIncense" type="checkbox" checked />
+                  <span>Incense (agarbatti), candles, or indoor smoke</span>
+                </label>
+                <label class="checkbox-row">
+                  <input id="chkDrySweep" type="checkbox" checked />
+                  <span>Dry brooming / dusting used daily</span>
+                </label>
+                <label class="checkbox-row">
+                  <input id="chkExhaust" type="checkbox" />
+                  <span>Kitchen has working outdoor exhaust fan</span>
+                </label>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-full">Optimize My Indoor Air</button>
+            </form>
+          </aside>
+
+          <div class="studio-results">
+            <div class="grid-3-kpis">
+              <article class="card kpi-card">
+                <span class="eyebrow">Active Budget Tier</span>
+                <div id="indoorBudgetReadout" class="kpi-highlight">₹0 Plan</div>
+              </article>
+              <article class="card kpi-card">
+                <span class="eyebrow">Recommended Purifier CADR</span>
+                <div id="indoorCadrReadout" class="kpi-highlight mono">-- m³/h</div>
+              </article>
+              <article class="card kpi-card">
+                <span class="eyebrow">Smart Window Schedule</span>
+                <div id="indoorWindowReadout" class="kpi-highlight-sm">--</div>
+              </article>
+            </div>
+
+            <article class="card">
+              <span class="eyebrow">Prioritized Room Checklist</span>
+              <h3>Actionable Indoor Improvements</h3>
+              <div id="indoorActionsGrid" class="indoor-actions-grid"></div>
+              <div id="indoorFilterTip" class="callout-info mt-16"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: SUSTAINABLE ALTERNATIVES & IMPACT ==================== -->
+      <section id="tab-sustainability" class="tab-panel">
+        <div class="studio-layout">
+          <aside class="card studio-form-card">
+            <span class="eyebrow">Emission &amp; Cost Simulator</span>
+            <h2>Sustainable Alternatives Engine</h2>
+            <p class="muted-copy">Estimate monthly emission reductions and fuel savings from cleaner transport and household choices.</p>
+
+            <form id="emissionsForm" class="stacked-form">
+              <div class="field">
+                <label for="emCurrentMode">Current Travel Mode</label>
+                <select id="emCurrentMode" class="input-select">
+                  <option value="car_solo" selected>Solo Petrol Car</option>
+                  <option value="motorbike">Motorbike / Scooter</option>
+                  <option value="auto_rickshaw">Auto-Rickshaw</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="emAltMode">SmogShield Cleaner Alternative</label>
+                <select id="emAltMode" class="input-select">
+                  <option value="public_transit" selected>Public Bus / Metro</option>
+                  <option value="carpool">Shared Carpool (2–3 riders)</option>
+                  <option value="walk_cycle_clean_route">Walk / Cycle (Clean Route)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="emDistanceSlider">One-Way Commute Distance: <strong id="emDistanceLabel">10 km</strong></label>
+                <input id="emDistanceSlider" type="range" min="1" max="50" value="10" />
+              </div>
+
+              <div class="field">
+                <label for="emDaysSlider">Commute Days / Week: <strong id="emDaysLabel">5 days</strong></label>
+                <input id="emDaysSlider" type="range" min="1" max="7" value="5" />
+              </div>
+
+              <div class="toggle-list">
+                <label class="checkbox-row">
+                  <input id="chkErrands" type="checkbox" checked />
+                  <span>Combine errands into a single trip</span>
+                </label>
+                <label class="checkbox-row">
+                  <input id="chkNoWasteBurn" type="checkbox" checked />
+                  <span>Zero leaf / household waste burning</span>
+                </label>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-full">Calculate Estimated Impact</button>
+            </form>
+          </aside>
+
+          <div class="studio-results">
+            <div id="exposureSafetyAlert" class="alert-warning hidden"></div>
+
+            <div class="grid-3-kpis">
+              <article class="card kpi-card">
+                <span class="eyebrow">Monthly CO₂e Avoided</span>
+                <div id="emMonthlyCo2" class="kpi-highlight mono">-- kg</div>
+              </article>
+              <article class="card kpi-card">
+                <span class="eyebrow">Annual Projection</span>
+                <div id="emAnnualCo2" class="kpi-highlight mono">-- kg</div>
+              </article>
+              <article class="card kpi-card">
+                <span class="eyebrow">Est. Monthly Savings</span>
+                <div id="emFuelSavings" class="kpi-highlight mono">₹--</div>
+              </article>
+            </div>
+
+            <article class="card chart-card">
+              <div class="card-header-row">
+                <div>
+                  <span class="eyebrow">Mode Shift Comparison</span>
+                  <h3>Estimated Monthly Footprint: Current vs. SmogShield Choice</h3>
+                </div>
+                <span id="emTreeEqBadge" class="badge badge-teal">-- trees/mo eq.</span>
+              </div>
+              <div class="chart-container-md">
+                <canvas id="emissionsImpactChart"></canvas>
+              </div>
+            </article>
+
+            <article class="card">
+              <span class="eyebrow">Scientific Honesty &amp; Uncertainty</span>
+              <h3>Methodology &amp; Assumptions</h3>
+              <p id="emDistinctionNote" class="callout-info"></p>
+              <ul id="emAssumptionsList" class="clean-list mt-12"></ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: COMMUNITY POLLUTION ACTION ==================== -->
+      <section id="tab-community" class="tab-panel">
+        <div class="community-header-strip card">
+          <div>
+            <span class="eyebrow">Collective Civic Action</span>
+            <h2>Neighborhood Pollution Hotspots &amp; Clean-Air Drives</h2>
+            <p class="muted-copy">Report open waste burning, construction dust, or heavy idling. Click anywhere on the map to pre-fill report coordinates.</p>
+          </div>
+          <div class="community-metrics">
+            <div class="mini-metric">
+              <span id="commTotalReports" class="mini-num">--</span>
+              <span class="mini-lbl">Active Reports</span>
+            </div>
+            <div class="mini-metric">
+              <span id="commVerifiedCount" class="mini-num">--</span>
+              <span class="mini-lbl">Verified / Scheduled</span>
+            </div>
+            <div class="mini-metric">
+              <span id="commTotalUpvotes" class="mini-num">--</span>
+              <span class="mini-lbl">Citizen Verifications</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="community-grid">
+          <!-- Interactive Leaflet Map -->
+          <article class="card map-card">
+            <div class="card-header-row">
+              <h3>Interactive Hotspot Map (OpenStreetMap)</h3>
+              <div class="map-filters">
+                <select id="mapCityFilter" class="input-select input-sm">
+                  <option value="all">All Cities</option>
+                  <option value="Bhopal">Bhopal</option>
+                  <option value="Delhi">Delhi</option>
+                  <option value="Lucknow">Lucknow</option>
+                </select>
+              </div>
+            </div>
+            <div id="communityMap" class="leaflet-box"></div>
+          </article>
+
+          <!-- Submit New Hotspot Report -->
+          <article class="card report-form-card">
+            <span class="eyebrow">Citizen Reporting</span>
+            <h3>Report Hotspot or Clean-Air Drive</h3>
+            <form id="communityReportForm" class="stacked-form">
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="repCity">City</label>
+                  <input id="repCity" type="text" value="Bhopal" required class="input-text" />
+                </div>
+                <div class="field">
+                  <label for="repArea">Locality / Landmark</label>
+                  <input id="repArea" type="text" placeholder="e.g. New Market Crossing" required class="input-text" />
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="repCategory">Issue / Action Type</label>
+                  <select id="repCategory" class="input-select">
+                    <option value="waste_burning">Open Waste / Leaf Burning</option>
+                    <option value="construction_dust">Construction Dust</option>
+                    <option value="traffic_idling">Heavy Traffic Idling</option>
+                    <option value="industrial_smoke">Industrial Smoke</option>
+                    <option value="clean_air_drive">Clean-Air Community Drive</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="repSeverity">Severity</label>
+                  <select id="repSeverity" class="input-select">
+                    <option value="high" selected>High</option>
+                    <option value="critical">Critical</option>
+                    <option value="moderate">Moderate</option>
+                    <option value="low">Low / Positive Action</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="repLat">Latitude (click map)</label>
+                  <input id="repLat" type="number" step="0.0001" value="23.2599" required class="input-text mono" />
+                </div>
+                <div class="field">
+                  <label for="repLon">Longitude (click map)</label>
+                  <input id="repLon" type="number" step="0.0001" value="77.4126" required class="input-text mono" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="repDesc">Observation &amp; Action Needed</label>
+                <textarea id="repDesc" rows="3" required placeholder="Describe what is happening (e.g., dry leaves burned near school gate at 7 PM)..." class="input-textarea"></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-full">Submit Community Report</button>
+            </form>
+          </article>
+        </div>
+
+        <!-- Community Feed -->
+        <article class="card">
+          <span class="eyebrow">Live Neighborhood Feed</span>
+          <h3>Community Verifications &amp; Collective Actions</h3>
+          <div id="communityFeedList" class="community-feed-grid"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Optional GenAI API Key Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="card-header-row">
+        <h2 id="settingsTitle">GenAI Engine Configuration</h2>
+        <button id="closeSettingsBtn" class="btn btn-ghost btn-sm" type="button">✕</button>
+      </div>
+      <p class="muted-copy">
+        SmogShield AI works 100% out-of-the-box with our grounded WHO/CPCB/EPA RAG engine. Optionally add a Gemini or OpenAI API key in your browser session (or backend <code>.env</code>) to enable live LLM narrative synthesis.
+      </p>
+      <div class="stacked-form mt-12">
+        <div class="field">
+          <label for="geminiKeyInput">Gemini API Key (optional, stored locally in sessionStorage)</label>
+          <input id="geminiKeyInput" type="password" placeholder="AIza..." class="input-text mono" />
+        </div>
+        <div class="field">
+          <label for="openaiKeyInput">OpenAI API Key (optional fallback)</label>
+          <input id="openaiKeyInput" type="password" placeholder="sk-..." class="input-text mono" />
+        </div>
+        <div class="form-row-2">
+          <button id="saveKeysBtn" class="btn btn-primary" type="button">Save Keys</button>
+          <button id="clearKeysBtn" class="btn btn-outline" type="button">Clear Keys</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="js/api.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
